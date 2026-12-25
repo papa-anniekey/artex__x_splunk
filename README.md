@@ -21,6 +21,7 @@ ARTEX（AI駆動の自律ペンテスト）を、自身のプライベートな�
    splunk add oneshot "nginx_access_log_1798124034.txt" -index redteam -sourcetype nginx:artex:access -host target
    ```
    （継続監視する場合は `splunk/inputs.conf` を調整して有効化）
+   - **Splunk Web からでも取り込めます**：「設定 → データの追加 →『アップロード』」で ZIP を展開した生ログを選び、ソースタイプに `nginx:artex:access`、インデックスに `redteam` を指定します（`props.conf` を先に配置しておくとフィールド抽出が自動で効きます）。
 4. `splunk/SPL_searches.md` の SPL を実行。ジョブ完走を待ってから結果を読む。
 
 ## サーチ例：ARTEX生成アカウントの指紋検知
