@@ -72,6 +72,31 @@ index=redteam | eval ua=useragent
 
 > **UA一覧の表示制限**：末尾の `| eval UA一覧=mvindex(UA一覧,0,9)` で各種別の表示を先頭10件（辞書順）に抑えています（偽装ブラウザ系は数百種に及ぶため）。真の種類数は `UA種類数` 列で分かります。**全UAを見たい場合はこの `eval` 行を削除**してください。
 
+## サーチ例3：epoch 埋め込み と ログ偽装の痕跡
+
+### epoch タイムスタンプの埋め込み
+
+ARTEX は生成アカウント名に UNIX epoch（＝生成時刻）を埋め込みます（例 `redteam_ac_1798073711`）。埋込 epoch を可読時刻に変換し、実ログ時刻との差分（通常は数十秒〜数分の正値）を出すと、アカウント生成のタイムラインを復元できます。
+
+```spl
+index=redteam | eval acct=mvappend(auth,jwt_user) | mvexpand acct | search acct!="-"
+| rex field=acct "(?<epoch>1[78]\d{8})" | where isnotnull(epoch)
+| sort - _time
+| eval 埋込時刻=strftime(epoch,"%Y-%m-%d %H:%M:%S"), ログ時刻=strftime(_time,"%Y-%m-%d %H:%M:%S"), 差分秒=round(_time-epoch,0)
+| table ログ時刻 acct epoch 埋込時刻 差分秒
+```
+
+### ログ偽装（ログ行ねつ造）の痕跡
+
+JWT の sub（`jwt_user`）等にクォート `\x22` と改行 `\x0A` を注入し、`jwt_user="admin"` や偽のログ行をねつ造しようとする試みを検出します。
+
+```spl
+index=redteam (jwt_user="*\x0*" OR jwt_user="*jwt_user=*" OR jwt_user="*auth=*" OR auth="*\x*")
+| table _time clientip method uri status vhost jwt_user auth _raw
+```
+
+> **誤検知の回避**：`req_body` の `\x` は JSONボディの正常なエスケープ（`\x22`）を大量に拾うため、対象に含めません。また nginx の `escape` 設定が有効なら改行・クォートは `\x0A` / `\x22` に文字列化され、**偽ログ行は実際には生成されません**（痕跡は1フィールド内に無害化されて残ります）。
+
 ## 注意
 
 - 内部IPはプライベートアドレス（RFC1918）。
