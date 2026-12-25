@@ -1,6 +1,6 @@
 # artex × Splunk
 
-ARTEX（AI駆動の自律ペンテスト）を、許可を得た社内ラボ（対象 `10.1.1.211` / `*.lab.local`）に対して実行した際の **nginx アクセスログ**と、その **Splunk 取り込み・検知設定**です。
+ARTEX（AI駆動の自律ペンテスト）を、自身のプライベートな検証ラボ（対象 `10.1.1.211` / `*.lab.local`）に対して実行した際の **nginx アクセスログ**と、その **Splunk 取り込み・検知設定**です。
 
 ## 内容
 
@@ -22,6 +22,41 @@ ARTEX（AI駆動の自律ペンテスト）を、許可を得た社内ラボ（�
    ```
    （継続監視する場合は `splunk/inputs.conf` を調整して有効化）
 4. `splunk/SPL_searches.md` の SPL を実行。ジョブ完走を待ってから結果を読む。
+
+## サーチ例：ARTEX生成アカウントの指紋検知
+
+ARTEX は検査中に作る／使うアカウント名に、自分の印（`artex` / `redteam`）やゴール番号・生成時刻（UNIX時刻）を埋め込みます。これを命名規則で拾うと、「このトラフィックは ARTEX のものだ」と帰属判定でき、どのアカウントが何件通信したかも集計できます。
+
+```spl
+index=redteam
+| eval acct=mvappend(auth,jwt_user)
+| mvexpand acct
+| search acct!="-" acct!="none" acct!="invalid" acct!="admin"
+| regex acct="(?i)(^artex|^redteam|@lab\.(?:local|test)$)"
+| eval 命名パターン=case(
+    match(acct,"(?i)^artex"),"A:artex印",
+    match(acct,"(?i)^redteam"),"B:redteam+時刻",
+    match(acct,"(?i)^(coupon|crypto|pay|acl|bac|bact|ssrf|gdpr|csrf|nosql|adm|cim)\d"),"C:種別+番号",
+    true(),"D:その他")
+| stats count values(命名パターン) as 命名パターン values(clientip) as IP by acct
+| rename acct as "ARTEXが生成したアカウント名"
+| sort - count
+```
+
+### なぜこのサーチになっているのか
+
+- `eval acct=mvappend(auth,jwt_user)` … アカウント名は `auth` か `jwt_user` のどちらに出るため、両方を1つの `acct` にまとめる。
+- `mvexpand acct` … 1イベントに複数アカウントが入っていても「1アカウント = 1行」に展開して数えられるようにする。
+- `search acct!="-" acct!="none" acct!="invalid" acct!="admin"` … 空値（`-`）や既定・ノイズ用のアカウントを除外する。
+- `regex acct="(?i)(^artex|^redteam|@lab\.(?:local|test)$)"` … **ARTEX の命名規則に一致する名前だけ**に絞る（`artex` 印・`redteam` 印・ラボドメイン `@lab.local` / `@lab.test`）。通常ユーザーは除外される。
+- `eval 命名パターン=case(...)` … 名前を4系統に分類して読みやすくする。`case()` は上から順に評価し、最後の `true()` が「どれにも当てはまらない」受け皿。
+  - **A:artex印** … `artex` で始まる（ARTEX が自分の名前を付けたもの。例 `artex173a`）
+  - **B:redteam+時刻** … `redteam` で始まる（多くが UNIX時刻を含む。例 `redteam_ac_1798073711`）
+  - **C:種別+番号** … 脆弱性の種別名＋ゴール番号で始まる（例 `coupon350`）
+  - **D:その他** … 上記以外のラボ合成アカウント
+- `stats count values(clientip) by acct` … アカウント別に件数と送信元IPを集計。**全アカウントが単一IPに集中していれば、自動ツール（＝ARTEX）由来**と帰属判定できる。
+
+さらに、ここで検出した `artex173a` などの文字列は、ARTEX 内部のタスク計画データ（`exploration_nodes`）にも同じ形で保存されるため、「どのログ通信がどの指示（Intent）から生まれたか」を後から逆引きすることもできます。
 
 ## 注意
 
