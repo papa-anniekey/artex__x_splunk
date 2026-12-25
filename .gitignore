@@ -1,0 +1,7 @@
+# このリポジトリは Splunk 連携（生ログ＋パース設定＋SPL）だけを対象にする。
+# 既定で全除外し、必要なものだけ明示的に許可する（許可リスト方式）。
+/*
+!/.gitignore
+!/README.md
+!/nginx_access_log_1798124034.zip
+!/splunk/
