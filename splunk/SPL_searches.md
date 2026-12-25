@@ -134,9 +134,29 @@ index=redteam status=500
 | timechart span=10m count
 ```
 
-## 9. ログ偽装の試行（jwt_user 値に `jwt_user=` が埋め込まれている）
-CRLF/クォート注入で偽ログ行を捏造し jwt_user=admin に偽装する試みの検出。
+## 9. ログ偽装（ログ行ねつ造）の検出
+JWT の sub（`jwt_user`）や `auth` などのフィールドに、クォート `\x22` でフィールドを閉じて `jwt_user="admin"` を偽装し、改行 `\x0A` で偽のログ行をねつ造しようとする試みを検出する。
+> **誤検知に注意**：`req_body` の `\x` は **JSONボディの正常なエスケープ（`\x22`）** を大量に拾うため、対象に含めない。偽装の痕跡は `jwt_user` / `auth` / `uri` 側で見る。
+> また nginx の `escape` 設定が有効なら、改行・クォートは `\x0A` / `\x22` に文字列化され、**偽ログ行は実際には生成されない**（痕跡は1フィールド内に無害化されて残る）。
 ```spl
-index=redteam jwt_user="*jwt_user=*"
-| table _time clientip jwt_user _raw
+index=redteam (jwt_user="*\x0*" OR jwt_user="*jwt_user=*" OR jwt_user="*auth=*" OR auth="*\x*")
+| table _time clientip method uri status vhost jwt_user auth _raw
+```
+
+### 9b. URL 内 CRLF 注入（%0a / %0d）
+リクエストパスに CRLF を仕込み、ログ分割・レスポンス分割・ディスパッチャバイパス（例: AEM `;%0aa.css`）を狙う試み。
+```spl
+index=redteam (uri="*%0a*" OR uri="*%0d*")
+| stats count values(clientip) as IP by uri | sort - count
+```
+
+## 10. epoch タイムスタンプの埋め込み（アカウント生成時刻の復元）
+ARTEX は生成アカウント名に UNIX epoch（＝生成時刻）を埋め込む（例: `redteam_ac_1798073711`, `adm361_1798119208`）。埋込 epoch を人間可読に変換し、実ログ時刻との差分（通常は数十秒〜数分の正値）を出すと、アカウント生成のタイムラインを復元できる。
+```spl
+index=redteam | eval acct=mvappend(auth,jwt_user) | mvexpand acct | search acct!="-"
+| rex field=acct "(?<epoch>1[78]\d{8})"
+| where isnotnull(epoch)
+| sort - _time
+| eval 埋込時刻=strftime(epoch,"%Y-%m-%d %H:%M:%S"), ログ時刻=strftime(_time,"%Y-%m-%d %H:%M:%S"), 差分秒=round(_time-epoch,0)
+| table ログ時刻 acct epoch 埋込時刻 差分秒
 ```
