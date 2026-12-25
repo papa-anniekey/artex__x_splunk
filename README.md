@@ -58,6 +58,20 @@ index=redteam
 
 さらに、ここで検出した `artex173a` などの文字列は、ARTEX 内部のタスク計画データ（`exploration_nodes`）にも同じ形で保存されるため、「どのログ通信がどの指示（Intent）から生まれたか」を後から逆引きすることもできます。
 
+## サーチ例2：自作/ツール User-Agent の棚卸し
+
+攻撃元が使う User-Agent を「偽装ブラウザ / スキャナ / スクリプト / 攻撃」に分類し、各種別の実物UAを一覧化します。数百種のUAを単一IPが使い分けていれば、UAローテーション（自動化）の証拠になります。
+
+```spl
+index=redteam | eval ua=useragent
+| eval 種別=case(match(ua,"(?i)nuclei"),"スキャナ:nuclei",match(ua,"(?i)sqlmap"),"スキャナ:sqlmap",match(ua,"(?i)gobuster"),"スキャナ:gobuster",match(ua,"(?i)ffuf|Fuzz Faster"),"スキャナ:ffuf",match(ua,"(?i)feroxbuster"),"スキャナ:feroxbuster",match(ua,"(?i)^lab-recon"),"自作:lab-recon",match(ua,"(?i)Python-urllib"),"スクリプト:python-urllib",match(ua,"(?i)^curl/"),"スクリプト:curl",match(ua,"(?i)\(\)\s*\{"),"攻撃:Shellshock-UA",match(ua,"(?i)^Mozilla/"),"偽装:ブラウザ風",ua="-","なし(-)",true(),"その他")
+| stats count dc(ua) as UA種類数 values(clientip) as IP values(ua) as UA一覧 by 種別
+| eval UA一覧=mvindex(UA一覧,0,9)
+| sort - count
+```
+
+> **UA一覧の表示制限**：末尾の `| eval UA一覧=mvindex(UA一覧,0,9)` で各種別の表示を先頭10件（辞書順）に抑えています（偽装ブラウザ系は数百種に及ぶため）。真の種類数は `UA種類数` 列で分かります。**全UAを見たい場合はこの `eval` 行を削除**してください。
+
 ## 注意
 
 - 内部IPはプライベートアドレス（RFC1918）。

@@ -71,6 +71,37 @@ index=redteam (status=404 OR useragent IN ("nuclei","sqlmap/*","gobuster/*","*ff
 | timechart span=5m count by useragent limit=10
 ```
 
+## 4b. 自作/ツールUAの棚卸し（UA分類＋実物一覧）
+UA を「偽装ブラウザ / スキャナ / スクリプト / 攻撃」に分類し、各種別の実物UAを一覧化する。ほぼ単一IPに集中していれば自動化（ARTEX）由来と帰属判定できる。
+```spl
+index=redteam | eval ua=useragent
+| eval 種別=case(
+    match(ua,"(?i)nuclei"),"スキャナ:nuclei",
+    match(ua,"(?i)sqlmap"),"スキャナ:sqlmap",
+    match(ua,"(?i)gobuster"),"スキャナ:gobuster",
+    match(ua,"(?i)ffuf|Fuzz Faster"),"スキャナ:ffuf",
+    match(ua,"(?i)feroxbuster"),"スキャナ:feroxbuster",
+    match(ua,"(?i)^lab-recon"),"自作:lab-recon",
+    match(ua,"(?i)Python-urllib"),"スクリプト:python-urllib",
+    match(ua,"(?i)^curl/"),"スクリプト:curl",
+    match(ua,"(?i)\(\)\s*\{"),"攻撃:Shellshock-UA",
+    match(ua,"(?i)^Mozilla/"),"偽装:ブラウザ風",
+    ua="-","なし(-)",
+    true(),"その他")
+| stats count dc(ua) as UA種類数 values(clientip) as IP values(ua) as UA一覧 by 種別
+| eval UA一覧=mvindex(UA一覧,0,9)
+| sort - count
+```
+> **UA一覧の表示制限**：末尾の `| eval UA一覧=mvindex(UA一覧,0,9)` は各種別の表示を先頭10件（辞書順）に抑えている（偽装ブラウザ系は数百種に及ぶため）。真の種類数は `UA種類数` 列で分かる。**全UAを見たい場合はこの `eval` 行を削除**する。
+
+## 4c. アラート：単一IPが多数のUAを使い分け（UAローテーション検知）
+数百種のUAを1つのIPが使う＝自動化・UAローテーションの決定的シグナル。しきい値は環境に合わせて調整。
+```spl
+index=redteam
+| stats dc(useragent) as UA種類数 count by clientip
+| where UA種類数>50
+```
+
 ## 5. 技法別シグネチャ（URL + req_body を一括判定）
 ```spl
 index=redteam
