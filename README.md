@@ -1,6 +1,8 @@
-# artex × Splunk
+# ARTEX × Splunk
 
 ARTEX（AI駆動の自律ペンテスト）を、自身のプライベートな検証ラボ（対象 `10.1.1.211` / `*.lab.local`）に対して実行した際の **生ログ**（nginx アクセスログほか複数のログ種別）と、その **Splunk 取り込み・検知設定**です。生ログは **2回のキャンペーン**分を収録しています。また、サーバー側の **auditd 設定**（`audit/`）も収録しています。
+
+分析には Splunk を使っています。Splunk は[オフィシャルサイト](https://www.splunk.com/en_us/download/splunk-enterprise.html)からダウンロードが可能です（60日間はフル機能で使用可能、以降は一部機能（DATAMODEL・ユーザ認証）で制限あり）。
 
 ## 内容
 
