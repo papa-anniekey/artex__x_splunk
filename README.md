@@ -26,7 +26,7 @@ This repository is published for **academic/technical research and the validatio
 | `redteam_run2_raw_logs.zip` | Raw logs (**campaign #2** / `index=redteam` exported per sourcetype, 7 files + manifest, 2026-12-26–27, ZIP) |
 | `splunk/TA-redteam_lab/` | Splunk add-on (CIM Web data model, **v1.1.0**). Parses and CIM-maps nginx access/error, API, VAmPI SQL and MySQL general per source (`props.conf` / `eventtypes.conf` / `tags.conf` / `app.conf` / `metadata`) |
 | `splunk/indexes.conf` | `redteam` index definition |
-| `splunk/SPL_searches.md` | Detection/investigation SPL (fingerprinting, raw-log correlation, alerts, per-technique signatures, JWT alg:none, SSRF, etc.) |
+| `splunk/SPL_searches.en.md` | Detection/investigation SPL (fingerprinting, raw-log correlation, alerts, per-technique signatures, JWT alg:none, SSRF, etc.) |
 | `audit/auditd.conf` | auditd main config on the lab target (effective lines, `log_format = ENRICHED`) |
 | `audit/rules.d/50-redteam-lab.rules` | Process-execution (execve) audit rules (web_exec / user_exec) |
 | `images/run2_attack_timeline.png` | Campaign #2 attack timeline (by target app / by tool) |
@@ -113,7 +113,7 @@ To record the processes launched on the server by attacks, Linux Audit is config
 
 - **web_exec** — commands launched by the web runtime user (DVWA = `www-data` / uid 33, Juice = uid 65532) = traces of RCE / command injection.
 - **user_exec** — commands by interactive login users (`auid>=1000`), including after `sudo`.
-- Apply with `sudo augenrules --load`. See [`audit/README.md`](audit/README.md) for details.
+- Apply with `sudo augenrules --load`. See [`audit/README.en.md`](audit/README.en.md) for details.
 
 ## Ingestion (overview)
 
@@ -129,7 +129,7 @@ To record the processes launched on the server by attacks, Linux Audit is config
    ```
    - **You can also ingest from Splunk Web**: "Settings → Add Data → Upload", pick each log, and set index `redteam` and the matching sourcetype.
    - The TA's parsing is defined **per source** (e.g. `/home/hiro/redteam-lab/logs/nginx/access.log`), so to make field extraction / CIM mapping fully effective, either set `source` to the original path at ingest time, or adjust the `[source::...]` stanzas in `TA-redteam_lab/default/props.conf` to match your deployment.
-4. Run the SPL in `splunk/SPL_searches.md`. Wait for the job to finish before reading the results.
+4. Run the SPL in `splunk/SPL_searches.en.md`. Wait for the job to finish before reading the results.
 
 ## Search example: fingerprinting ARTEX-generated accounts
 
@@ -209,3 +209,12 @@ index=redteam (jwt_user="*\x0*" OR jwt_user="*jwt_user=*" OR jwt_user="*auth=*" 
 
 - The raw-log `req_body` contains, in cleartext, the **disposable lab-account credentials** of the deliberately vulnerable lab apps (DVWA / Juice Shop / VAmPI) and the default-credential probe values used by scanners. These are not production secrets.
 - The campaign #2 raw logs (`redteam:api` / `redteam:mysql:general` / `redteam:vampi:sql`) contain fields such as lab-app tokens, `password` and `totpSecret` **in the raw** (test dummy data; not production secrets).
+
+## License
+
+This repository is licensed in two parts:
+
+- **Code and configuration** (`splunk/`, `audit/`, SPL, scripts) — **MIT License**.
+- **Raw logs, images and other data** (`*.zip`, `images/`) — **CC BY-NC 4.0** (attribution, non-commercial).
+
+See [`LICENSE`](LICENSE) for the full terms. Note that this license does **not** authorize using the contents of this repository against any system you are not permitted to test — see the Disclaimer above.

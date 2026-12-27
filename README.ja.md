@@ -207,3 +207,12 @@ index=redteam (jwt_user="*\x0*" OR jwt_user="*jwt_user=*" OR jwt_user="*auth=*" 
 
 - 生ログ `req_body` には、意図的に脆弱なラボアプリ（DVWA / Juice Shop / VAmPI）の**使い捨てラボアカウントの資格情報**や、スキャナによる既定資格情報プローブ値が平文で含まれます。実運用の秘密情報ではありません。
 - 2回目の生ログ（`redteam:api` / `redteam:mysql:general` / `redteam:vampi:sql`）には、ラボアプリのトークンや `password` / `totpSecret` 等のフィールドが**生のまま**含まれます（検証用ダミーデータ。実運用の秘密情報ではありません）。
+
+## ライセンス
+
+本リポジトリは2部構成でライセンスしています。
+
+- **コード・設定**（`splunk/` / `audit/` / SPL / スクリプト）… **MIT License**
+- **生ログ・画像などのデータ**（`*.zip` / `images/`）… **CC BY-NC 4.0**（表示・非営利）
+
+全文は [`LICENSE`](LICENSE) を参照してください。なお本ライセンスは、権限のない第三者システムに対する本リポジトリ内容の使用を**許諾するものではありません**（上記「免責事項・利用目的」を参照）。

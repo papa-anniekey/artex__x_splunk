@@ -1,3 +1,5 @@
+[English](README.en.md) | **日本語**
+
 # auditd 設定（ラボ target / 10.1.1.211）
 
 ARTEX の攻撃でサーバー上に起動されたプロセスを記録するための Linux Audit 設定です。

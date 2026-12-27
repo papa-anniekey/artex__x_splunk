@@ -1,3 +1,5 @@
+[English](SPL_searches.en.md) | **日本語**
+
 # ARTEX 検知・調査 SPL
 
 対象: `index=redteam`（主に nginx アクセスログ `sourcetype=access_combined`）。`vhost` / `auth` / `jwt_user` / `jwt_alg` / `req_body` 等のフィールドは `splunk/TA-redteam_lab`（source 単位の抽出）に依存する。
