@@ -25,6 +25,7 @@ This repository is published for **academic/technical research and the validatio
 | `nginx_access_log_1798124034.zip` | Raw logs (**campaign #1** / nginx access log, 2026-12-08–12-24, 143,790 lines, ZIP) |
 | `redteam_run2_raw_logs.zip` | Raw logs (**campaign #2** / `index=redteam` exported per sourcetype, 7 files + manifest, 2026-12-26–27, ZIP) |
 | `splunk/TA-redteam_lab/` | Splunk add-on (CIM Web data model, **v1.2.1**). Parses and CIM-maps nginx access/error, API, VAmPI SQL and MySQL general, all per sourcetype (`props.conf` / `eventtypes.conf` / `tags.conf` / `app.conf` / `metadata`) |
+| `splunk/TA-redteam_lab-1.2.1.tgz` | The same add-on packaged as an installable Splunk app (Apps → Install app from file) |
 | `splunk/indexes.conf` | `redteam` index definition |
 | `splunk/SPL_searches.en.md` | Detection/investigation SPL (fingerprinting, raw-log correlation, alerts, per-technique signatures, JWT alg:none, SSRF, etc.) |
 | `audit/auditd.conf` | auditd main config on the lab target (effective lines, `log_format = ENRICHED`) |
@@ -118,7 +119,9 @@ To record the processes launched on the server by attacks, Linux Audit is config
 ## Ingestion (overview)
 
 1. Place `splunk/indexes.conf` in `$SPLUNK_HOME/etc/system/local/` and create the `redteam` index (restart Splunk).
-2. **Deploy the add-on**: copy `splunk/TA-redteam_lab/` to `$SPLUNK_HOME/etc/apps/TA-redteam_lab/` (restart). This enables CIM Web data-model mapping and field extraction for each log.
+2. **Deploy the add-on** (either way; restart afterward). This enables CIM Web data-model mapping and field extraction for each log.
+   - From Splunk Web: **Apps → Manage Apps → Install app from file**, and upload `splunk/TA-redteam_lab-1.2.1.tgz`.
+   - Or manually: copy `splunk/TA-redteam_lab/` to `$SPLUNK_HOME/etc/apps/TA-redteam_lab/`.
 3. Ingest the raw logs (unzip `redteam_run2_raw_logs.zip` and load each file with its sourcetype):
    ```
    splunk add oneshot "access_combined.log"       -index redteam -sourcetype access_combined       -host target

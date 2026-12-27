@@ -23,6 +23,7 @@ ARTEX（AI駆動の自律ペンテスト）を、自身のプライベートな�
 | `nginx_access_log_1798124034.zip` | 生ログ（**1回目**／nginx アクセスログ、2026-12-08〜12-24、143,790行、ZIP圧縮） |
 | `redteam_run2_raw_logs.zip` | 生ログ（**2回目**／`index=redteam` を sourcetype 毎に抽出、7本＋manifest、2026-12-26〜27、ZIP圧縮） |
 | `splunk/TA-redteam_lab/` | Splunk アドオン（CIM Web データモデル対応 **v1.2.1**）。nginx access/error・API・VAmPI SQL・MySQL general を **すべて sourcetype 単位**でパース・CIM マッピング（`props.conf` / `eventtypes.conf` / `tags.conf` / `app.conf` / `metadata`） |
+| `splunk/TA-redteam_lab-1.2.1.tgz` | 同じアドオンをインストール可能な Splunk App にパッケージ化（アプリ → ファイルからインストール） |
 | `splunk/indexes.conf` | index `redteam` 定義 |
 | `splunk/SPL_searches.md` | 検知・調査用 SPL（指紋検知・生ログ突合・アラート・技法別シグネチャ・JWT alg:none・SSRF 等） |
 | `audit/auditd.conf` | ラボ target の auditd 本体設定（有効行抜粋、`log_format = ENRICHED`） |
@@ -116,7 +117,9 @@ access ログが示すのは *攻撃の試行* です。これに対し、別系
 ## 取り込み手順（概要）
 
 1. `splunk/indexes.conf` を `$SPLUNK_HOME/etc/system/local/` に置き、index `redteam` を作成（Splunk 再起動）。
-2. **アドオンを配置**：`splunk/TA-redteam_lab/` を `$SPLUNK_HOME/etc/apps/TA-redteam_lab/` にコピー（再起動）。各ログの CIM Web データモデルマッピングとフィールド抽出が有効になります。
+2. **アドオンを配置**（どちらでも可。配置後は再起動）。各ログの CIM Web データモデルマッピングとフィールド抽出が有効になります。
+   - Splunk Web から：**アプリ → アプリの管理 → ファイルからインストール** で `splunk/TA-redteam_lab-1.2.1.tgz` をアップロード。
+   - 手動：`splunk/TA-redteam_lab/` を `$SPLUNK_HOME/etc/apps/TA-redteam_lab/` にコピー。
 3. 生ログを取り込む（`redteam_run2_raw_logs.zip` を展開し、各ファイルを対応する sourcetype で）：
    ```
    splunk add oneshot "access_combined.log"       -index redteam -sourcetype access_combined       -host target
