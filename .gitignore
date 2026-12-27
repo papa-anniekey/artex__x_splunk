@@ -3,6 +3,7 @@
 /*
 !/.gitignore
 !/README.md
+!/README.ja.md
 !/nginx_access_log_1798124034.zip
 !/redteam_run2_raw_logs.zip
 !/splunk/
