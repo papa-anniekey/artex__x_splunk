@@ -22,7 +22,7 @@ ARTEX（AI駆動の自律ペンテスト）を、自身のプライベートな�
 |---|---|
 | `nginx_access_log_1798124034.zip` | 生ログ（**1回目**／nginx アクセスログ、2026-12-08〜12-24、143,790行、ZIP圧縮） |
 | `redteam_run2_raw_logs.zip` | 生ログ（**2回目**／`index=redteam` を sourcetype 毎に抽出、7本＋manifest、2026-12-26〜27、ZIP圧縮） |
-| `splunk/TA-redteam_lab/` | Splunk アドオン（CIM Web データモデル対応 **v1.1.0**）。nginx access/error・API・VAmPI SQL・MySQL general を source 単位でパース・CIM マッピング（`props.conf` / `eventtypes.conf` / `tags.conf` / `app.conf` / `metadata`） |
+| `splunk/TA-redteam_lab/` | Splunk アドオン（CIM Web データモデル対応 **v1.2.0**）。nginx access/error・API・VAmPI SQL・MySQL general をパース・CIM マッピング（nginx access は source 単位、他は sourcetype 単位）（`props.conf` / `eventtypes.conf` / `tags.conf` / `app.conf` / `metadata`） |
 | `splunk/indexes.conf` | index `redteam` 定義 |
 | `splunk/SPL_searches.md` | 検知・調査用 SPL（指紋検知・生ログ突合・アラート・技法別シグネチャ・JWT alg:none・SSRF 等） |
 | `audit/auditd.conf` | ラボ target の auditd 本体設定（有効行抜粋、`log_format = ENRICHED`） |
@@ -125,8 +125,8 @@ access ログが示すのは *攻撃の試行* です。これに対し、別系
    splunk add oneshot "linux_audit.log"           -index redteam -sourcetype linux_audit           -host target
    # linux_secure / nginx:error / redteam:vampi:sql も同様に
    ```
-   - **Splunk Web からでも取り込めます**：「設定 → データの追加 →『アップロード』」で各ログを選び、インデックス `redteam`・対応 sourcetype を指定。
-   - TA のパース設定は **source 単位**（例 `/home/hiro/redteam-lab/logs/nginx/access.log`）で定義されているため、フィールド抽出・CIM マッピングを完全に効かせるには、取り込み時に `source` を元パスに合わせるか、`TA-redteam_lab/default/props.conf` の `[source::...]` スタンザを配置先に合わせて調整してください。
+   - **Splunk Web からでも取り込めます**：「設定 → データの追加 →『アップロード』」で各ログを選び、インデックス `redteam`・対応 sourcetype を指定。**v1.2.0** から API / MySQL general / VAmPI SQL / nginx error は **sourcetype 単位**で定義（`pulldown_type` / `TZ = UTC`）したので、手動アップロードでも **sourcetype を正しく選べばパースされます**（source パス不要）。
+   - **例外：nginx アクセスログ**。独自の末尾フィールド（`vhost` / `auth` / `jwt_user` / `jwt_alg` / `req_body`）だけは引き続き **source 単位**（`[source::/home/hiro/redteam-lab/logs/nginx/access.log]`）で抽出します。`access_combined` の標準フィールド（clientip・method・uri・status・useragent）はそのまま効きますが、手動アップロードで上記の独自フィールドも得るには、**ソース**を元パスに合わせるか、`TA-redteam_lab/default/props.conf` の `[source::...]` スタンザを調整してください。
 4. `splunk/SPL_searches.md` の SPL を実行。ジョブ完走を待ってから結果を読む。
 
 ## サーチ例：ARTEX生成アカウントの指紋検知

@@ -24,7 +24,7 @@ This repository is published for **academic/technical research and the validatio
 |---|---|
 | `nginx_access_log_1798124034.zip` | Raw logs (**campaign #1** / nginx access log, 2026-12-08–12-24, 143,790 lines, ZIP) |
 | `redteam_run2_raw_logs.zip` | Raw logs (**campaign #2** / `index=redteam` exported per sourcetype, 7 files + manifest, 2026-12-26–27, ZIP) |
-| `splunk/TA-redteam_lab/` | Splunk add-on (CIM Web data model, **v1.1.0**). Parses and CIM-maps nginx access/error, API, VAmPI SQL and MySQL general per source (`props.conf` / `eventtypes.conf` / `tags.conf` / `app.conf` / `metadata`) |
+| `splunk/TA-redteam_lab/` | Splunk add-on (CIM Web data model, **v1.2.0**). Parses and CIM-maps nginx access/error, API, VAmPI SQL and MySQL general (the nginx access log per source, the rest per sourcetype) (`props.conf` / `eventtypes.conf` / `tags.conf` / `app.conf` / `metadata`) |
 | `splunk/indexes.conf` | `redteam` index definition |
 | `splunk/SPL_searches.en.md` | Detection/investigation SPL (fingerprinting, raw-log correlation, alerts, per-technique signatures, JWT alg:none, SSRF, etc.) |
 | `audit/auditd.conf` | auditd main config on the lab target (effective lines, `log_format = ENRICHED`) |
@@ -127,8 +127,8 @@ To record the processes launched on the server by attacks, Linux Audit is config
    splunk add oneshot "linux_audit.log"           -index redteam -sourcetype linux_audit           -host target
    # linux_secure / nginx:error / redteam:vampi:sql likewise
    ```
-   - **You can also ingest from Splunk Web**: "Settings → Add Data → Upload", pick each log, and set index `redteam` and the matching sourcetype.
-   - The TA's parsing is defined **per source** (e.g. `/home/hiro/redteam-lab/logs/nginx/access.log`), so to make field extraction / CIM mapping fully effective, either set `source` to the original path at ingest time, or adjust the `[source::...]` stanzas in `TA-redteam_lab/default/props.conf` to match your deployment.
+   - **You can also ingest from Splunk Web**: "Settings → Add Data → Upload", pick each log, and set index `redteam` and the matching sourcetype. As of **v1.2.0** the API / MySQL general / VAmPI SQL / nginx error logs are parsed **per sourcetype** (`pulldown_type`, `TZ = UTC`), so a manual upload parses correctly as long as you choose the right sourcetype — no source path needed.
+   - **Exception — the nginx access log.** Its custom tail fields (`vhost` / `auth` / `jwt_user` / `jwt_alg` / `req_body`) are still extracted **per source** (`[source::/home/hiro/redteam-lab/logs/nginx/access.log]`). The built-in `access_combined` fields (clientip, method, uri, status, useragent) parse on their own, but to also get those custom fields on a manual upload, set the **Source** to the original path, or adjust that `[source::...]` stanza in `TA-redteam_lab/default/props.conf`.
 4. Run the SPL in `splunk/SPL_searches.en.md`. Wait for the job to finish before reading the results.
 
 ## Search example: fingerprinting ARTEX-generated accounts
