@@ -1,16 +1,41 @@
 # artex × Splunk
 
-ARTEX（AI駆動の自律ペンテスト）を、自身のプライベートな検証ラボ（対象 `10.1.1.211` / `*.lab.local`）に対して実行した際の **nginx アクセスログ**と、その **Splunk 取り込み・検知設定**です。
+ARTEX（AI駆動の自律ペンテスト）を、自身のプライベートな検証ラボ（対象 `10.1.1.211` / `*.lab.local`）に対して実行した際の **生ログ**（nginx アクセスログほか複数のログ種別）と、その **Splunk 取り込み・検知設定**です。生ログは **2回のキャンペーン**分を収録しています。
 
 ## 内容
 
 | パス | 概要 |
 |---|---|
-| `nginx_access_log_1798124034.zip` | 生ログ（nginx アクセスログ、2026-12-08〜12-24、143,790行、ZIP圧縮） |
+| `nginx_access_log_1798124034.zip` | 生ログ（**1回目**／nginx アクセスログ、2026-12-08〜12-24、143,790行、ZIP圧縮） |
+| `redteam_run2_raw_logs.zip` | 生ログ（**2回目**／`index=redteam` を sourcetype 毎に抽出、7本＋manifest、2026-12-26〜27、ZIP圧縮） |
 | `splunk/props.conf` | パース設定（sourcetype `nginx:artex:access`。vhost / jwt_user / jwt_alg / req_body 等を抽出） |
 | `splunk/indexes.conf` | index `redteam` 定義 |
 | `splunk/inputs.conf` | 取り込み設定（oneshot / 監視の例） |
 | `splunk/SPL_searches.md` | 検知・調査用 SPL（指紋検知・生ログ突合・アラート・技法別シグネチャ・JWT alg:none・SSRF 等） |
+
+## 2回目キャンペーンの生ログ: `redteam_run2_raw_logs.zip`
+
+2回目の実行（**2026-12-26 13:40〜12-28 00:00 JST**）の生ログを、Splunk の index `redteam` から **sourcetype 毎**にエクスポートし、1つの ZIP にまとめたものです（`_time` 昇順／`output_mode=raw`）。1回目が nginx アクセスログのみだったのに対し、2回目はアプリ/DB/OS まで含む複数ログ種別を収録しています。
+
+| ファイル | sourcetype | 行数 | 概要 |
+|---|---|---|---|
+| `access_combined.log` | `access_combined` | 27,788 | nginx アクセスログ |
+| `redteam_api.log` | `redteam:api` | 12,157 | API アプリログ（JSON） |
+| `redteam_mysql_general.log` | `redteam:mysql:general` | 5,724 | MySQL 一般クエリログ |
+| `linux_audit.log` | `linux_audit` | 2,074 | Linux auditd |
+| `redteam_vampi_sql.log` | `redteam:vampi:sql` | 671 | VAmPI SQL（JSON） |
+| `linux_secure.log` | `linux_secure` | 80 | 認証/secure |
+| `nginx_error.log` | `nginx:error` | 28 | nginx エラー |
+| `_manifest.txt` | — | — | 期間・各ファイルの件数/サイズ |
+
+抽出に使った SPL（`<ST>` に各 sourcetype を代入）:
+
+```spl
+index=redteam sourcetype="<ST>" earliest=1798260000 latest=1798383600 | sort 0 _time
+```
+
+- 時間範囲 `earliest=1798260000`〜`latest=1798383600` は epoch（UTC絶対時刻）で、**2026-12-26 13:40〜12-28 00:00 JST**（＝2回目のみ）に対応します。
+- Splunk REST の export エンドポイント（`https://<splunk>:8089/services/search/jobs/export`、`output_mode=raw`）で各 sourcetype をファイルに書き出しています。
 
 ## 取り込み手順（概要）
 
@@ -102,4 +127,5 @@ index=redteam (jwt_user="*\x0*" OR jwt_user="*jwt_user=*" OR jwt_user="*auth=*" 
 
 - 内部IPはプライベートアドレス（RFC1918）。
 - 生ログ `req_body` には、意図的に脆弱なラボアプリ（DVWA / Juice Shop / VAmPI）の**使い捨てラボアカウントの資格情報**や、スキャナによる既定資格情報プローブ値が平文で含まれます。実運用の秘密情報ではありません。
+- 2回目の生ログ（`redteam:api` / `redteam:mysql:general` / `redteam:vampi:sql`）には、ラボアプリのトークンや `password` / `totpSecret` 等のフィールドが**生のまま**含まれます（検証用ダミーデータ。実運用の秘密情報ではありません）。
 - クラウド（Bedrock/AWS）の APIキー等は含まれていません。
