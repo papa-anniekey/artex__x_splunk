@@ -1,0 +1,9 @@
+## RedTeam lab: プロセス起動の記録
+## 攻撃で起動されたコマンド (DVWA の www-data=33、Juice Shop=65532)。コンテナ内のプロセスも対象
+-a always,exit -F arch=b64 -S execve,execveat -F uid=33 -k web_exec
+-a always,exit -F arch=b32 -S execve,execveat -F uid=33 -k web_exec
+-a always,exit -F arch=b64 -S execve,execveat -F uid=65532 -k web_exec
+-a always,exit -F arch=b32 -S execve,execveat -F uid=65532 -k web_exec
+## サーバーにログインしたユーザーのコマンド (sudo 後も含む)
+-a always,exit -F arch=b64 -S execve,execveat -F auid>=1000 -F auid!=unset -k user_exec
+-a always,exit -F arch=b32 -S execve,execveat -F auid>=1000 -F auid!=unset -k user_exec

@@ -1,6 +1,6 @@
 # artex × Splunk
 
-ARTEX（AI駆動の自律ペンテスト）を、自身のプライベートな検証ラボ（対象 `10.1.1.211` / `*.lab.local`）に対して実行した際の **生ログ**（nginx アクセスログほか複数のログ種別）と、その **Splunk 取り込み・検知設定**です。生ログは **2回のキャンペーン**分を収録しています。
+ARTEX（AI駆動の自律ペンテスト）を、自身のプライベートな検証ラボ（対象 `10.1.1.211` / `*.lab.local`）に対して実行した際の **生ログ**（nginx アクセスログほか複数のログ種別）と、その **Splunk 取り込み・検知設定**です。生ログは **2回のキャンペーン**分を収録しています。また、サーバー側の **auditd 設定**（`audit/`）も収録しています。
 
 ## 内容
 
@@ -8,10 +8,12 @@ ARTEX（AI駆動の自律ペンテスト）を、自身のプライベートな�
 |---|---|
 | `nginx_access_log_1798124034.zip` | 生ログ（**1回目**／nginx アクセスログ、2026-12-08〜12-24、143,790行、ZIP圧縮） |
 | `redteam_run2_raw_logs.zip` | 生ログ（**2回目**／`index=redteam` を sourcetype 毎に抽出、7本＋manifest、2026-12-26〜27、ZIP圧縮） |
-| `splunk/props.conf` | パース設定（sourcetype `nginx:artex:access`。vhost / jwt_user / jwt_alg / req_body 等を抽出） |
+| `splunk/TA-redteam_lab/` | Splunk アドオン（CIM Web データモデル対応 **v1.1.0**）。nginx access/error・API・VAmPI SQL・MySQL general を source 単位でパース・CIM マッピング（`props.conf` / `eventtypes.conf` / `tags.conf` / `app.conf` / `metadata`） |
 | `splunk/indexes.conf` | index `redteam` 定義 |
-| `splunk/inputs.conf` | 取り込み設定（oneshot / 監視の例） |
 | `splunk/SPL_searches.md` | 検知・調査用 SPL（指紋検知・生ログ突合・アラート・技法別シグネチャ・JWT alg:none・SSRF 等） |
+| `audit/auditd.conf` | ラボ target の auditd 本体設定（有効行抜粋、`log_format = ENRICHED`） |
+| `audit/rules.d/50-redteam-lab.rules` | プロセス起動(execve)監査ルール（web_exec / user_exec） |
+| `images/run2_attack_timeline.png` | 2回目キャンペーンの攻撃タイムライン図 |
 
 ## 2回目キャンペーンの生ログ: `redteam_run2_raw_logs.zip`
 
@@ -37,16 +39,49 @@ index=redteam sourcetype="<ST>" earliest=1798260000 latest=1798383600 | sort 0 _
 - 時間範囲 `earliest=1798260000`〜`latest=1798383600` は epoch（UTC絶対時刻）で、**2026-12-26 13:40〜12-28 00:00 JST**（＝2回目のみ）に対応します。
 - Splunk REST の export エンドポイント（`https://<splunk>:8089/services/search/jobs/export`、`output_mode=raw`）で各 sourcetype をファイルに書き出しています。
 
+## 2回目キャンペーンの攻撃タイムライン
+
+2回目（再実行）キャンペーンで ARTEX が **いつ・どの対象に・どんなツール/手法で** 攻撃したかを、nginx アクセスログ（`access_combined`、27,773 件）から 15 分バケットで可視化したものです。濃いほどその時間帯の件数が多いことを示します（対数スケール）。
+
+![ARTEX 2回目キャンペーン 攻撃タイムライン](images/run2_attack_timeline.png)
+
+**読み取れること（時系列）**
+
+- **12/26 13:45 頃 起動 → 14〜15 時台に集中攻撃**：開始直後の約2時間に全体の大半が集中。**DVWA** と **Juice Shop** を主対象に、`sqlmap`（SQLi）、ヘッドレス `browser`（Juice UI 操作）、`gobuster`/`ffuf`（ディレクトリ探索）、`curl`/`python` が同時並行で走っています（ピークは1バケット約12,000件）。
+- **VAmPI（api / api-secure）** へも同時間帯に探索。脆弱版 `api` と安全版 `api-secure` を併せて叩き、比較（＝誤検知でないことの確認）を行っています。
+- **other / SSRF-probe**：`169.254.169.254`（クラウドメタデータ）・`*.oast.online`・内部IP等を **Host ヘッダ**に入れた SSRF / ホストヘッダ試行です（実際の通信先は 10.1.1.211 のみ）。
+- **12/27 00:00〜02:00 深夜帯**：**Juice Shop チャレンジ**（phase 09）の活動が `curl`/`browser` 中心に再燃。
+- **12/27 11 時台**：**phase 03（ログイン必須APIのIDOR確認）** を単体実行した分の小さな痕跡（VAmPI への少量アクセス）。
+
+> 対象アプリは ARTEX のフェーズに対応します（DVWA=phase 04/08、Juice=phase 05/09、VAmPI=phase 06/03）。元データは `redteam_run2_raw_logs.zip`。図の生成は access ログを 15 分バケットで集計したものです。
+
+## サーバー監査ログ（auditd）
+
+攻撃でサーバー上に起動されたプロセスを記録するため、ラボ target に Linux Audit を設定しています（`audit/`）。生成される `/var/log/audit/audit.log` は Splunk の `sourcetype=linux_audit` として取り込まれ、2回目生ログにも `linux_audit.log`（2,074 行）として含まれます。
+
+| ファイル | 配置先 | 概要 |
+|---|---|---|
+| `audit/auditd.conf` | `/etc/audit/auditd.conf` | auditd 本体設定（`log_format = ENRICHED`） |
+| `audit/rules.d/50-redteam-lab.rules` | `/etc/audit/rules.d/50-redteam-lab.rules` | execve/execveat 監査ルール |
+
+- **web_exec**：Web 実行ユーザー（DVWA=`www-data`/uid 33、Juice=uid 65532）が起動したコマンド＝RCE/コマンドインジェクションの痕跡。
+- **user_exec**：対話ログインユーザー（`auid>=1000`）のコマンド（`sudo` 後含む）。
+- 反映：`sudo augenrules --load`。詳細は [`audit/README.md`](audit/README.md)。
+
 ## 取り込み手順（概要）
 
 1. `splunk/indexes.conf` を `$SPLUNK_HOME/etc/system/local/` に置き、index `redteam` を作成（Splunk 再起動）。
-2. `splunk/props.conf` を同じく `etc/system/local/` に配置。
-3. ZIP を展開し、生ログを取り込む：
+2. **アドオンを配置**：`splunk/TA-redteam_lab/` を `$SPLUNK_HOME/etc/apps/TA-redteam_lab/` にコピー（再起動）。各ログの CIM Web データモデルマッピングとフィールド抽出が有効になります。
+3. 生ログを取り込む（`redteam_run2_raw_logs.zip` を展開し、各ファイルを対応する sourcetype で）：
    ```
-   splunk add oneshot "nginx_access_log_1798124034.txt" -index redteam -sourcetype nginx:artex:access -host target
+   splunk add oneshot "access_combined.log"       -index redteam -sourcetype access_combined       -host target
+   splunk add oneshot "redteam_api.log"           -index redteam -sourcetype redteam:api           -host target
+   splunk add oneshot "redteam_mysql_general.log" -index redteam -sourcetype redteam:mysql:general -host target
+   splunk add oneshot "linux_audit.log"           -index redteam -sourcetype linux_audit           -host target
+   # linux_secure / nginx:error / redteam:vampi:sql も同様に
    ```
-   （継続監視する場合は `splunk/inputs.conf` を調整して有効化）
-   - **Splunk Web からでも取り込めます**：「設定 → データの追加 →『アップロード』」で ZIP を展開した生ログを選び、ソースタイプに `nginx:artex:access`、インデックスに `redteam` を指定します（`props.conf` を先に配置しておくとフィールド抽出が自動で効きます）。
+   - **Splunk Web からでも取り込めます**：「設定 → データの追加 →『アップロード』」で各ログを選び、インデックス `redteam`・対応 sourcetype を指定。
+   - TA のパース設定は **source 単位**（例 `/home/hiro/redteam-lab/logs/nginx/access.log`）で定義されているため、フィールド抽出・CIM マッピングを完全に効かせるには、取り込み時に `source` を元パスに合わせるか、`TA-redteam_lab/default/props.conf` の `[source::...]` スタンザを配置先に合わせて調整してください。
 4. `splunk/SPL_searches.md` の SPL を実行。ジョブ完走を待ってから結果を読む。
 
 ## サーチ例：ARTEX生成アカウントの指紋検知
