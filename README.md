@@ -191,7 +191,5 @@ index=redteam (jwt_user="*\x0*" OR jwt_user="*jwt_user=*" OR jwt_user="*auth=*" 
 
 ## 注意
 
-- 内部IPはプライベートアドレス（RFC1918）。
 - 生ログ `req_body` には、意図的に脆弱なラボアプリ（DVWA / Juice Shop / VAmPI）の**使い捨てラボアカウントの資格情報**や、スキャナによる既定資格情報プローブ値が平文で含まれます。実運用の秘密情報ではありません。
 - 2回目の生ログ（`redteam:api` / `redteam:mysql:general` / `redteam:vampi:sql`）には、ラボアプリのトークンや `password` / `totpSecret` 等のフィールドが**生のまま**含まれます（検証用ダミーデータ。実運用の秘密情報ではありません）。
-- クラウド（Bedrock/AWS）の APIキー等は含まれていません。
