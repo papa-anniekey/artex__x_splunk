@@ -1,6 +1,6 @@
 # ARTEX 検知・調査 SPL
 
-対象: `index=redteam` / `sourcetype=nginx:artex:access`（`props.conf` で抽出したフィールドを使用）。
+対象: `index=redteam`（主に nginx アクセスログ `sourcetype=access_combined`）。`vhost` / `auth` / `jwt_user` / `jwt_alg` / `req_body` 等のフィールドは `splunk/TA-redteam_lab`（source 単位の抽出）に依存する。
 実行は「ジョブ完走（✓ N件のイベント）」を待ってから結果を読むこと（実行中のプレビューは部分結果）。
 
 ---
