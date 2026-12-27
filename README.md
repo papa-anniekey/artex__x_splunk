@@ -13,7 +13,8 @@ ARTEX（AI駆動の自律ペンテスト）を、自身のプライベートな�
 | `splunk/SPL_searches.md` | 検知・調査用 SPL（指紋検知・生ログ突合・アラート・技法別シグネチャ・JWT alg:none・SSRF 等） |
 | `audit/auditd.conf` | ラボ target の auditd 本体設定（有効行抜粋、`log_format = ENRICHED`） |
 | `audit/rules.d/50-redteam-lab.rules` | プロセス起動(execve)監査ルール（web_exec / user_exec） |
-| `images/run2_attack_timeline.png` | 2回目キャンペーンの攻撃タイムライン図 |
+| `images/run2_attack_timeline.png` | 2回目の攻撃タイムライン図（対象アプリ別・ツール別） |
+| `images/run2_technique_timeline.png` | 2回目の攻撃タイムライン図（**攻撃手法別**＋サーバー側 実行確認） |
 
 ## 2回目キャンペーンの生ログ: `redteam_run2_raw_logs.zip`
 
@@ -54,6 +55,36 @@ index=redteam sourcetype="<ST>" earliest=1798260000 latest=1798383600 | sort 0 _
 - **12/27 11 時台**：**phase 03（ログイン必須APIのIDOR確認）** を単体実行した分の小さな痕跡（VAmPI への少量アクセス）。
 
 > 対象アプリは ARTEX のフェーズに対応します（DVWA=phase 04/08、Juice=phase 05/09、VAmPI=phase 06/03）。元データは `redteam_run2_raw_logs.zip`。図の生成は access ログを 15 分バケットで集計したものです。
+
+### 攻撃手法別の時系列（SQLi / RCE / XSS …）
+
+同じ2回目データを、**攻撃手法ごと**に分類した図です。access ログの URI・リクエストボディを手法シグネチャ（例：`UNION SELECT`、`;id`、`<script>`、`../`、`alg:none`）で判定し、15分バケットで集計しています（1リクエストが複数手法に該当する場合は各手法で計上）。
+
+![ARTEX 2回目キャンペーン 攻撃手法別タイムライン](images/run2_technique_timeline.png)
+
+**手法別の規模（試行、access log）**
+
+| 手法 | 件数 | 主な対象 |
+|---|---:|---|
+| SQLi（UNION / 情報スキーマ / time-based） | 8,163 | DVWA / VAmPI |
+| スキャン・探索（nuclei / dir-brute 等） | 3,531 | 全体 |
+| コマンドインジェクション | 1,569 | DVWA / Juice |
+| XSS（反射 / 格納） | 1,052 | DVWA / Juice |
+| パストラバーサル / LFI | 154 | DVWA |
+| 認証 総当たり / 回避 | 128 | DVWA / VAmPI |
+| ファイルアップロード / Webshell | 116 | DVWA / Juice |
+| SSRF / ホストヘッダ | 87 | （Host ヘッダ注入） |
+| JWT 改ざん（alg:none 等） | 41 | Juice / VAmPI |
+| NoSQL インジェクション | 37 | Juice |
+
+**「試行」だけでなく「成立」まで（サーバー側ログの裏付け）**
+
+access ログが示すのは *攻撃の試行* です。これに対し、別系統のログで **実際に成立した** ことが裏付けられる手法があります（図の下段「実行確認あり」）:
+
+- **RCE / コマンド実行**：auditd（`sourcetype=linux_audit`）の `web_exec` に、Web実行ユーザー（`www-data`/uid 33）が起動した **`id` / `hostname` 等のコマンド6件** を記録＝コマンドインジェクションがサーバー上で **実行成立**（12/26 14〜15時台）。
+- **SQLi**：MySQL 一般ログに `UNION SELECT` / `information_schema` / `@@version` 等の **注入クエリ 62行**、VAmPI SQL ログに 35行＝注入SQLが **DB に到達・実行**。
+
+> 手法判定はシグネチャベースの推定のため、試行側（access log）は多少の誤検知/取りこぼしを含みます。一方「実行確認あり」の行は別ログの実行痕跡に基づく確定情報です。
 
 ## サーバー監査ログ（auditd）
 
