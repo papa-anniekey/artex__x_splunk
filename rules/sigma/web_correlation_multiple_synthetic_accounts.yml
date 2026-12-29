@@ -1,0 +1,23 @@
+title: ARTEX - Multiple Synthetic Accounts from One IP
+id: ee231cbe-b2ac-4b06-aeaa-9996002ffe06
+name: artex_web_correlation_multiple_synthetic_accounts
+status: experimental
+description: Identify clients using at least three distinct synthetic accounts. Count distinct acct values per client IP over
+  one hour.
+author: papa-anniekey (original SPL), Thanat0s whipping Codex (conversion)
+references:
+- https://github.com/papa-anniekey/artex__x_splunk/blob/df1d4bdd303491cf7649bd6b617716520fdc9449/splunk/SPL_searches.en.md#L57-L66
+license: MIT
+correlation:
+  type: value_count
+  rules:
+  - artex_web_synthetic_account_normalized
+  group-by:
+  - clientip
+  timespan: 1h
+  condition:
+    field: acct
+    gte: 3
+falsepositives:
+- Authorized lab accounts and red team exercises.
+level: medium

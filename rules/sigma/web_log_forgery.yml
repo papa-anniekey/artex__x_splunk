@@ -1,0 +1,25 @@
+title: ARTEX - Possible Web Log Forgery
+id: c5f6f869-0b9f-48bf-8c33-174c7d391924
+status: experimental
+description: Identify escaped bytes or injected field names in authenticated identities.
+author: papa-anniekey (original SPL), Thanat0s whipping Codex (conversion)
+references:
+- https://github.com/papa-anniekey/artex__x_splunk/blob/df1d4bdd303491cf7649bd6b617716520fdc9449/splunk/SPL_searches.en.md#L139-L146
+license: MIT
+tags:
+- attack.impact
+- attack.t1565.001
+name: artex_web_log_forgery
+logsource:
+  category: webserver
+detection:
+  selection:
+  - jwt_user|contains:
+    - \x0
+    - jwt_user=
+    - auth=
+  - auth|contains: \x
+  condition: selection
+falsepositives:
+- Escaped characters in legitimate usernames.
+level: medium

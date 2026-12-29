@@ -1,0 +1,27 @@
+title: ARTEX - Linux Execution Attempt by Web UID 65532 (i386)
+id: ab05a685-7b61-4951-b712-0d8cfd99d64e
+name: artex_linux_auditd_exec_uid_65532_i386
+status: experimental
+description: Matches successful and failed execve or execveat attempts with real UID 65532 used by the lab web application.
+author: papa-anniekey (original auditd rule), Thanat0s whipping Codex (conversion)
+references:
+- https://github.com/papa-anniekey/artex__x_splunk/blob/df1d4bdd303491cf7649bd6b617716520fdc9449/audit/rules.d/50-redteam-lab.rules#L6
+license: MIT
+tags:
+- attack.initial_access
+- attack.t1190
+logsource:
+  product: linux
+  service: auditd
+detection:
+  selection:
+    type: SYSCALL
+    arch: '40000003'
+    syscall:
+    - 11
+    - 358
+    uid: 65532
+  condition: selection
+falsepositives:
+- Expected subprocesses spawned by the web application
+level: informational

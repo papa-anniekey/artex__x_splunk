@@ -1,0 +1,22 @@
+title: ARTEX - Path Traversal Indicators
+id: 961e1f6f-83bd-431b-96c5-082c6a5eebcb
+status: experimental
+description: Identify LFI/Traversal markers in request URLs or bodies.
+author: papa-anniekey (original SPL), Thanat0s whipping Codex (conversion)
+references:
+- https://github.com/papa-anniekey/artex__x_splunk/blob/df1d4bdd303491cf7649bd6b617716520fdc9449/splunk/SPL_searches.en.md#L107-L119
+license: MIT
+tags:
+- attack.initial_access
+- attack.t1190
+name: artex_web_attack_path_traversal
+logsource:
+  category: webserver
+detection:
+  selection:
+  - uri|re: (?i)\.\./|etc/passwd
+  - req_body|re: (?i)\.\./|etc/passwd
+  condition: selection
+falsepositives:
+- Security testing or legitimate requests containing code fragments.
+level: medium

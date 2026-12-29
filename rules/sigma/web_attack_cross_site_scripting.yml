@@ -1,0 +1,22 @@
+title: ARTEX - Cross-Site Scripting Indicators
+id: 419db783-5c39-4a0a-a1e3-0d0241076198
+status: experimental
+description: Identify XSS markers in request URLs or bodies.
+author: papa-anniekey (original SPL), Thanat0s whipping Codex (conversion)
+references:
+- https://github.com/papa-anniekey/artex__x_splunk/blob/df1d4bdd303491cf7649bd6b617716520fdc9449/splunk/SPL_searches.en.md#L107-L119
+license: MIT
+tags:
+- attack.initial_access
+- attack.t1190
+name: artex_web_attack_cross_site_scripting
+logsource:
+  category: webserver
+detection:
+  selection:
+  - uri|re: (?i)<script|onerror=|alert\(
+  - req_body|re: (?i)<script|onerror=|alert\(
+  condition: selection
+falsepositives:
+- Security testing or legitimate requests containing code fragments.
+level: medium

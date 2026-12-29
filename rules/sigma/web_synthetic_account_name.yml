@@ -1,0 +1,20 @@
+title: ARTEX - Synthetic Account Name in Web Authentication
+id: 960b6263-35f8-45b2-8cea-013fb1ec7519
+status: experimental
+description: Identify lab account markers in HTTP authentication or JWT identities.
+author: papa-anniekey (original SPL), Thanat0s whipping Codex (conversion)
+references:
+- https://github.com/papa-anniekey/artex__x_splunk/blob/df1d4bdd303491cf7649bd6b617716520fdc9449/splunk/SPL_searches.en.md#L20-L36
+- https://github.com/papa-anniekey/artex__x_splunk/blob/df1d4bdd303491cf7649bd6b617716520fdc9449/splunk/SPL_searches.en.md#L38-L55
+license: MIT
+name: artex_web_synthetic_account_name
+logsource:
+  category: webserver
+detection:
+  selection:
+  - auth|re: (?i)(^artex|^redteam|@lab\.(?:local|test)$)
+  - jwt_user|re: (?i)(^artex|^redteam|@lab\.(?:local|test)$)
+  condition: selection
+falsepositives:
+- Authorized lab accounts and red team exercises.
+level: low

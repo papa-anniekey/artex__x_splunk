@@ -1,0 +1,25 @@
+title: ARTEX - Web Log Field Check
+id: 689999ce-499b-4e95-b850-0b703885a456
+status: experimental
+description: Inspect web events for extraction of expected request fields.
+author: papa-anniekey (original SPL), Thanat0s whipping Codex (conversion)
+references:
+- https://github.com/papa-anniekey/artex__x_splunk/blob/df1d4bdd303491cf7649bd6b617716520fdc9449/splunk/SPL_searches.en.md#L10-L16
+license: MIT
+name: artex_web_log_field_check
+logsource:
+  category: webserver
+detection:
+  selection:
+  - clientip|exists: true
+  - method|exists: true
+  - uri|exists: true
+  - status|exists: true
+  - vhost|exists: true
+  - auth|exists: true
+  - jwt_user|exists: true
+  - jwt_alg|exists: true
+  condition: selection
+falsepositives:
+- Routine web traffic is expected.
+level: informational

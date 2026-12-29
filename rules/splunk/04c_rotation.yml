@@ -1,0 +1,19 @@
+name: ARTEX Frequent User Agent Rotation
+id: 7877c12f-3321-47ed-9c01-66f74562e39d
+status: experimental
+description: Identify a client IP using more than 50 distinct user agents.
+author: papa-anniekey (original SPL), Thanat0s whipping Codex (conversion)
+references:
+- https://github.com/papa-anniekey/artex__x_splunk/blob/df1d4bdd303491cf7649bd6b617716520fdc9449/splunk/SPL_searches.en.md#L99-L105
+license: MIT
+type: Hunting
+security_domain: network
+category: web
+analytic_story:
+- ARTEX Web Activity
+search: |
+  index=redteam
+  | stats dc(useragent) as ua_count count by clientip
+  | where ua_count>50
+how_to_implement: Install TA-redteam_lab and select the time range for index=redteam.
+known_false_positives: Shared proxies and NAT gateways.

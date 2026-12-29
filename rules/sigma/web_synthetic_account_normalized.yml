@@ -1,0 +1,18 @@
+title: ARTEX - Synthetic Account in Normalized Identity Field
+id: 6a46b84b-4956-4a29-902c-de47017ba502
+status: experimental
+description: Match one normalized acct per event. Expand auth and jwt_user into separate acct values before correlation.
+author: papa-anniekey (original SPL), Thanat0s whipping Codex (conversion)
+references:
+- https://github.com/papa-anniekey/artex__x_splunk/blob/df1d4bdd303491cf7649bd6b617716520fdc9449/splunk/SPL_searches.en.md#L57-L66
+license: MIT
+name: artex_web_synthetic_account_normalized
+logsource:
+  category: webserver
+detection:
+  selection:
+    acct|re: (?i)(^artex|^redteam|@lab\.(?:local|test)$)
+  condition: selection
+falsepositives:
+- Authorized lab accounts and red team exercises.
+level: informational

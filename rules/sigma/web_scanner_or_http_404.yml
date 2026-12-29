@@ -1,0 +1,30 @@
+title: ARTEX - Scanner User-Agent or HTTP 404 Response
+id: c369973c-be0f-4924-bc7e-cb66e3e80e78
+status: experimental
+description: Identify HTTP 404 responses or user agents associated with scanning.
+author: papa-anniekey (original SPL), Thanat0s whipping Codex (conversion)
+references:
+- https://github.com/papa-anniekey/artex__x_splunk/blob/df1d4bdd303491cf7649bd6b617716520fdc9449/splunk/SPL_searches.en.md#L70-L74
+license: MIT
+tags:
+- attack.reconnaissance
+- attack.t1595
+name: artex_web_scanner_or_http_404
+logsource:
+  category: webserver
+detection:
+  selection:
+  - status: 404
+  - useragent:
+    - nuclei
+    - sqlmap/*
+    - gobuster/*
+    - '*ffuf*'
+    - Fuzz Faster U Fool*
+    - lab-recon
+    - curl/*
+    - Python-urllib/*
+  condition: selection
+falsepositives:
+- Broken links, monitoring and authorized scanning.
+level: low

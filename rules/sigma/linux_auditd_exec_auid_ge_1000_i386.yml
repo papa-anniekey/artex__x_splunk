@@ -1,0 +1,26 @@
+title: ARTEX - Linux Execution Attempt by Login AUID 1000 or Higher (i386)
+id: 31c6aa48-1e55-4a9d-bf5d-9fe444eb4e00
+name: artex_linux_auditd_exec_auid_ge_1000_i386
+status: experimental
+description: Matches successful and failed execve or execveat attempts with a non-unset login audit ID of at least 1000, including
+  after sudo.
+author: papa-anniekey (original auditd rule), Thanat0s whipping Codex (conversion)
+references:
+- https://github.com/papa-anniekey/artex__x_splunk/blob/df1d4bdd303491cf7649bd6b617716520fdc9449/audit/rules.d/50-redteam-lab.rules#L9
+license: MIT
+logsource:
+  product: linux
+  service: auditd
+detection:
+  selection:
+    type: SYSCALL
+    arch: '40000003'
+    syscall:
+    - 11
+    - 358
+    auid|gte: 1000
+    auid|lt: 4294967295
+  condition: selection
+falsepositives:
+- Routine commands run by logged-in users
+level: informational
