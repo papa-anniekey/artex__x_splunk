@@ -1,0 +1,20 @@
+title: ARTEX - Encoded Line Break in Request URI
+id: a3f9566d-7410-428e-a3fc-cc0fa316cfdf
+status: experimental
+description: Identify percent encoded carriage returns or line feeds in the request URI.
+author: papa-anniekey (original SPL), Thanat0s whipping Codex (conversion)
+references:
+- https://github.com/papa-anniekey/artex__x_splunk/blob/df1d4bdd303491cf7649bd6b617716520fdc9449/splunk/SPL_searches.en.md#L148-L153
+license: MIT
+name: artex_web_uri_encoded_line_break
+logsource:
+  category: webserver
+detection:
+  selection:
+    uri|contains:
+    - '%0a'
+    - '%0d'
+  condition: selection
+falsepositives:
+- Encoded multiline input.
+level: low

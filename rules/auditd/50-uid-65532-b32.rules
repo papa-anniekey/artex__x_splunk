@@ -1,0 +1,2 @@
+# Source: https://github.com/papa-anniekey/artex__x_splunk/blob/df1d4bdd303491cf7649bd6b617716520fdc9449/audit/rules.d/50-redteam-lab.rules#L6
+-a always,exit -F arch=b32 -S execve,execveat -F uid=65532 -k web_exec

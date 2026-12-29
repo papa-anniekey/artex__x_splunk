@@ -1,0 +1,24 @@
+title: ARTEX - Possible SSRF via Metadata or OAST Host
+id: a2e3b0cd-0bfc-4166-8736-183ac1f71885
+status: experimental
+description: Identify virtual hosts targeting metadata addresses or containing OAST markers.
+author: papa-anniekey (original SPL), Thanat0s whipping Codex (conversion)
+references:
+- https://github.com/papa-anniekey/artex__x_splunk/blob/df1d4bdd303491cf7649bd6b617716520fdc9449/splunk/SPL_searches.en.md#L127-L131
+license: MIT
+tags:
+- attack.credential_access
+- attack.t1552.005
+name: artex_web_ssrf_metadata_or_oast_host
+logsource:
+  category: webserver
+detection:
+  selection:
+    vhost:
+    - 169.254.169.254
+    - 100.100.100.200
+    - '*oast*'
+  condition: selection
+falsepositives:
+- Authorized testing and unrelated hostnames containing oast.
+level: medium

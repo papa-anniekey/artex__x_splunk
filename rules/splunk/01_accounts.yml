@@ -1,0 +1,29 @@
+name: ARTEX Synthetic Account Names
+id: af2fa6ac-b532-46ef-8030-32f749eeb435
+status: experimental
+description: Identify lab account markers in HTTP authentication or JWT identities.
+author: papa-anniekey (original SPL), Thanat0s whipping Codex (conversion)
+references:
+- https://github.com/papa-anniekey/artex__x_splunk/blob/df1d4bdd303491cf7649bd6b617716520fdc9449/splunk/SPL_searches.en.md#L20-L36
+license: MIT
+type: Hunting
+security_domain: network
+category: web
+analytic_story:
+- ARTEX Web Activity
+search: |
+  index=redteam
+  | eval acct=mvappend(auth,jwt_user)
+  | mvexpand acct
+  | search acct!="-" acct!="none" acct!="invalid" acct!="admin"
+  | regex acct="(?i)(^artex|^redteam|@lab\.(?:local|test)$)"
+  | eval naming_pattern=case(
+      match(acct,"(?i)^artex"),"A:artex marker",
+      match(acct,"(?i)^redteam"),"B:redteam+time",
+      match(acct,"(?i)^(coupon|crypto|pay|acl|bac|bact|ssrf|gdpr|csrf|nosql|adm|cim)\d"),"C:type+number",
+      true(),"D:other")
+  | stats count values(naming_pattern) as naming_pattern values(clientip) as IP by acct
+  | rename acct as "ARTEX-generated account name"
+  | sort - count
+how_to_implement: Install TA-redteam_lab and select the time range for index=redteam.
+known_false_positives: Authorized lab accounts and red team exercises.

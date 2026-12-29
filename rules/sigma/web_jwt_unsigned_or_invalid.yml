@@ -1,0 +1,23 @@
+title: ARTEX - Unsigned or Invalid JWT
+id: 73e363bc-fc58-4df0-9e92-43973c4b53d4
+status: experimental
+description: Identify tokens reporting an unsigned or invalid algorithm.
+author: papa-anniekey (original SPL), Thanat0s whipping Codex (conversion)
+references:
+- https://github.com/papa-anniekey/artex__x_splunk/blob/df1d4bdd303491cf7649bd6b617716520fdc9449/splunk/SPL_searches.en.md#L121-L125
+license: MIT
+tags:
+- attack.credential_access
+- attack.t1606
+name: artex_web_jwt_unsigned_or_invalid
+logsource:
+  category: webserver
+detection:
+  selection:
+    jwt_alg:
+    - none
+    - invalid
+  condition: selection
+falsepositives:
+- Malformed tokens or development clients.
+level: medium

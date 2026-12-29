@@ -1,0 +1,30 @@
+name: ARTEX Synthetic Account Event Timeline
+id: 5f22e2e8-6cc6-455a-a238-46ad208a98c9
+status: experimental
+description: Review individual raw events associated with lab account markers.
+author: papa-anniekey (original SPL), Thanat0s whipping Codex (conversion)
+references:
+- https://github.com/papa-anniekey/artex__x_splunk/blob/df1d4bdd303491cf7649bd6b617716520fdc9449/splunk/SPL_searches.en.md#L38-L55
+license: MIT
+type: Hunting
+security_domain: network
+category: web
+analytic_story:
+- ARTEX Web Activity
+search: |
+  index=redteam
+  | eval acct=mvappend(auth,jwt_user)
+  | mvexpand acct
+  | search acct!="-" acct!="none" acct!="invalid" acct!="admin"
+  | regex acct="(?i)(^artex|^redteam|@lab\.(?:local|test)$)"
+  | eval pattern=case(
+      match(acct,"(?i)^artex"),"A:artex marker",
+      match(acct,"(?i)^redteam"),"B:redteam+time",
+      match(acct,"(?i)^(coupon|crypto|pay|acl|bac|bact|ssrf|gdpr|csrf|nosql|adm|cim)\d"),"C:type+number",
+      true(),"D:other")
+  | sort - _time
+  | eval datetime=strftime(_time,"%Y-%m-%d %H:%M:%S")
+  | table datetime pattern acct _raw
+  | rename pattern as "naming pattern", acct as "ARTEX-generated account name", _raw as "raw log"
+how_to_implement: Install TA-redteam_lab and select the time range for index=redteam.
+known_false_positives: Authorized lab accounts and red team exercises.

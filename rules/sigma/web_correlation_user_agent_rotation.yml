@@ -1,0 +1,26 @@
+title: ARTEX - Frequent User-Agent Rotation from One IP
+id: 05e7aefc-6742-4181-b276-f81bc4207196
+name: artex_web_correlation_user_agent_rotation
+status: experimental
+description: Identify a client IP using more than 50 distinct user agents. Count distinct useragent values per client IP over
+  one hour.
+author: papa-anniekey (original SPL), Thanat0s whipping Codex (conversion)
+references:
+- https://github.com/papa-anniekey/artex__x_splunk/blob/df1d4bdd303491cf7649bd6b617716520fdc9449/splunk/SPL_searches.en.md#L99-L105
+license: MIT
+tags:
+- attack.stealth
+- attack.t1036.012
+correlation:
+  type: value_count
+  rules:
+  - artex_web_user_agent_inventory
+  group-by:
+  - clientip
+  timespan: 1h
+  condition:
+    field: useragent
+    gte: 51
+falsepositives:
+- Shared proxies and NAT gateways.
+level: medium

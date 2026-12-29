@@ -1,0 +1,18 @@
+title: ARTEX - HTTP 500 Response
+id: 90108d20-b33c-421a-a7d4-654e58a4a808
+status: experimental
+description: Select HTTP 500 responses for error trend analysis.
+author: papa-anniekey (original SPL), Thanat0s whipping Codex (conversion)
+references:
+- https://github.com/papa-anniekey/artex__x_splunk/blob/df1d4bdd303491cf7649bd6b617716520fdc9449/splunk/SPL_searches.en.md#L133-L137
+license: MIT
+name: artex_web_http_500_response
+logsource:
+  category: webserver
+detection:
+  selection:
+    status: 500
+  condition: selection
+falsepositives:
+- Application failures during ordinary operations.
+level: informational

@@ -1,0 +1,18 @@
+title: ARTEX - Web User-Agent Inventory
+id: eef3dd0b-7f23-4e3a-887d-9a49a9a2d57b
+status: experimental
+description: Select requests with user agents for client software inventory.
+author: papa-anniekey (original SPL), Thanat0s whipping Codex (conversion)
+references:
+- https://github.com/papa-anniekey/artex__x_splunk/blob/df1d4bdd303491cf7649bd6b617716520fdc9449/splunk/SPL_searches.en.md#L76-L96
+license: MIT
+name: artex_web_user_agent_inventory
+logsource:
+  category: webserver
+detection:
+  selection:
+    useragent|exists: true
+  condition: selection
+falsepositives:
+- Ordinary clients populate this inventory.
+level: informational

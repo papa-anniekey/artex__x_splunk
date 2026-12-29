@@ -1,0 +1,19 @@
+title: ARTEX - Epoch Timestamp in Account Name
+id: a307b39f-a33e-44cc-9027-e22c1f699494
+status: experimental
+description: Find potential ten digit epoch timestamps in account names.
+author: papa-anniekey (original SPL), Thanat0s whipping Codex (conversion)
+references:
+- https://github.com/papa-anniekey/artex__x_splunk/blob/df1d4bdd303491cf7649bd6b617716520fdc9449/splunk/SPL_searches.en.md#L155-L164
+license: MIT
+name: artex_web_account_epoch_timestamp
+logsource:
+  category: webserver
+detection:
+  selection:
+  - auth|re: 1[78]\d{8}
+  - jwt_user|re: 1[78]\d{8}
+  condition: selection
+falsepositives:
+- Numeric account identifiers unrelated to time.
+level: informational
